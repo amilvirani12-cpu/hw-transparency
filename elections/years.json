@@ -17,8 +17,12 @@
    },
    "summary": {
     "total": 2012,
-    "registered": 15857,
+    "registered": 15858,
     "registered_note": "2,010 voted + 13,847 not yet voted on the Final poll lists (2026 All Who Voted-Final.pdf / 2026 All Who Did Not Vote-Final.pdf)",
+    "registered_source": "list",
+    "registered_derived": 15857,
+    "mail_only": false,
+    "duplicates_removed": 0,
     "archived": true,
     "final": true,
     "asof": "Final",
@@ -57,7 +61,7 @@
      ],
      [
       1230,
-      1737
+      1636
      ],
      [
       1320,
@@ -82,8 +86,12 @@
    },
    "summary": {
     "total": 1877,
-    "registered": 16147,
+    "registered": 16152,
     "registered_note": "1,329 voted + 14,818 not yet voted on the 7 PM poll lists (PDF_VoterReport -7 PM.pdf / PDF_VoterReport - 7 PM Not Voted.pdf)",
+    "registered_source": "list",
+    "registered_derived": 16147,
+    "mail_only": false,
+    "duplicates_removed": 0,
     "archived": true,
     "final": true,
     "asof": "Final",
@@ -106,19 +114,19 @@
      ],
      [
       660,
-      352
+      246
      ],
      [
       780,
-      526
+      419
      ],
      [
       1020,
-      996
+      870
      ],
      [
       1140,
-      1329
+      1201
      ],
      [
       1320,
@@ -143,8 +151,12 @@
    },
    "summary": {
     "total": 1794,
-    "registered": 15615,
+    "registered": 15702,
     "registered_note": "1,589 voted + 14,026 not yet voted on the 9 PM poll lists (9 PM Voted.pdf / 9 PM Not Voted.pdf)",
+    "registered_source": "list",
+    "registered_derived": 15615,
+    "mail_only": false,
+    "duplicates_removed": 0,
     "archived": true,
     "final": true,
     "asof": "Final",
@@ -163,31 +175,31 @@
     "cumulative": [
      [
       540,
-      96
+      95
      ],
      [
       660,
-      234
+      232
      ],
      [
       780,
-      381
+      379
      ],
      [
       900,
-      548
+      546
      ],
      [
       1020,
-      767
+      764
      ],
      [
       1140,
-      1171
+      1167
      ],
      [
       1260,
-      1589
+      1584
      ],
      [
       1320,
@@ -212,8 +224,12 @@
    },
    "summary": {
     "total": 2733,
-    "registered": 15311,
+    "registered": 15498,
     "registered_note": "2,353 voted + 12,958 not yet voted on the 9 PM poll lists (PDF_VoterReport as of 9 PM.pdf / PDF_VoterReport not voted as of 9 PM.pdf)",
+    "registered_source": "list",
+    "registered_derived": 15311,
+    "mail_only": false,
+    "duplicates_removed": 0,
     "archived": true,
     "final": true,
     "asof": "Final",
@@ -232,31 +248,31 @@
     "cumulative": [
      [
       600,
-      278
+      277
      ],
      [
       660,
-      379
+      377
      ],
      [
       795,
-      640
+      638
      ],
      [
       900,
-      834
+      831
      ],
      [
       1020,
-      1215
+      1212
      ],
      [
       1140,
-      1859
+      1854
      ],
      [
       1260,
-      2353
+      2345
      ],
      [
       1320,
@@ -281,8 +297,12 @@
    },
    "summary": {
     "total": 3625,
-    "registered": 15990,
+    "registered": 16020,
     "registered_note": "3,330 voted + 12,660 not yet voted on the 9 PM poll lists (All Who Voted 9 PM.pdf / Not voted 9 PM.pdf)",
+    "registered_source": "list",
+    "registered_derived": 15990,
+    "mail_only": false,
+    "duplicates_removed": 0,
     "archived": true,
     "final": true,
     "asof": "Final",
@@ -301,35 +321,35 @@
     "cumulative": [
      [
       660,
-      616
+      614
      ],
      [
       720,
-      1022
+      786
      ],
      [
       840,
-      1404
+      1111
      ],
      [
       900,
-      1546
+      1253
      ],
      [
       1040,
-      2090
+      1782
      ],
      [
       1140,
-      2685
+      2368
      ],
      [
       1200,
-      3059
+      2738
      ],
      [
       1260,
-      3330
+      3009
      ],
      [
       1320,
@@ -354,8 +374,12 @@
    },
    "summary": {
     "total": 2658,
-    "registered": 15562,
+    "registered": 15769,
     "registered_note": "2,269 voted + 13,293 not yet voted on the 9 PM poll lists (All Who Voted 9 PM.pdf / Not Voted 9 PM.pdf)",
+    "registered_source": "list",
+    "registered_derived": 15562,
+    "mail_only": false,
+    "duplicates_removed": 0,
     "archived": true,
     "final": true,
     "asof": "Final",
@@ -374,45 +398,78 @@
     "cumulative": [
      [
       540,
-      162
+      157
      ],
      [
       660,
-      357
+      349
      ],
      [
       780,
-      655
+      645
      ],
      [
       900,
-      955
+      944
      ],
      [
       1020,
-      1261
+      1247
      ],
      [
       1080,
-      1447
+      1431
      ],
      [
       1140,
-      1753
+      1733
      ],
      [
       1200,
-      2077
+      2054
      ],
      [
       1260,
-      2269
+      2245
      ],
      [
       1320,
       2457
      ]
     ]
+   }
+  },
+  {
+   "year": 2020,
+   "file": "history/2020.json",
+   "label": "2020 Budget Vote (June 9, 2020)",
+   "certified": {
+    "date": "June 9, 2020"
+   },
+   "summary": {
+    "total": 5193,
+    "registered": 15090,
+    "registered_note": "5,193 voted + 9,897 not voted on the final lists (HW2020BUD.pdf / 2020 Not Voted - Final.pdf)",
+    "registered_source": "list",
+    "registered_derived": 15090,
+    "mail_only": true,
+    "duplicates_removed": 0,
+    "archived": true,
+    "final": true,
+    "asof": "Final",
+    "absentee_on_lists": 5193,
+    "areas": {
+     "Woodmere": 1665,
+     "Hewlett": 1443,
+     "North Woodmere": 614,
+     "Gibson": 577,
+     "Hewlett Harbor": 274,
+     "Woodsburgh": 221,
+     "Hewlett Neck": 167,
+     "Hewlett Bay Park": 124,
+     "Lynbrook": 80
+    },
+    "cumulative": []
    }
   }
  ]

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Election Turnout — HW Fiscal Dashboard</title>
-<meta name="description" content="Turnout for Hewlett-Woodmere school district budget votes, 2021 to today — by time of day and by neighborhood. Aggregate counts only.">
+<meta name="description" content="Turnout for Hewlett-Woodmere school district budget votes, 2020 to today — by time of day and by neighborhood. Aggregate counts only.">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -145,6 +145,7 @@ header.page h1{font-size:26px}}
   <div class="card"><div class="n" id="cTotal">–</div><div class="l" id="cTotalL">Voters on poll lists</div></div>
   <div class="card"><div class="n" id="cStatus">–</div><div class="l" id="cStatusL">status</div></div>
   <div class="card"><div class="n" id="cAbs">–</div><div class="l" id="cAbsL">Absentee ballots</div></div>
+  <div class="card" id="cTurnCard" hidden><div class="n" id="cTurn">–</div><div class="l" id="cTurnL">Turnout</div></div>
   <div class="card"><div class="n" id="cCert">–</div><div class="l" id="cCertL">Certified ballots cast</div></div>
 </div>
 
@@ -168,18 +169,18 @@ header.page h1{font-size:26px}}
   <p class="lede">Every budget vote on this site, side by side. Colors identify years; hover any mark for its number.</p>
 
   <h3>Turnout</h3>
-  <p class="sub" id="yoyTurnSub">Voters on the district's final poll list as a share of registered voters. Registered voters are the district's "voted" plus "not yet voted" poll lists pulled at the same moment on election day.</p>
+  <p class="sub" id="yoyTurnSub">Voters on the district's final poll list as a share of registered voters, counted from the district's registered voter list for each election.</p>
   <div class="tipwrap"><div class="scrollx" id="yoyTurnout"></div><div class="tip" id="tipTurnout"></div></div>
 
   <h3>How the budget fared</h3>
-  <p class="sub">Yes and no on Proposition 1 (the school budget) from the district's certified tally sheet, the only source that carries the split.</p>
+  <p class="sub" id="yoyBudgetSub">Yes and no on Proposition 1 (the school budget) from the district's certified tally sheet, the only source that carries the split.</p>
   <div class="legend"><span><i style="background:#2a78d6"></i>Yes on the budget</span><span><i style="background:#e34948"></i>No on the budget</span></div>
   <div class="tipwrap"><div class="scrollx" id="yoyBallots"></div><div class="tip" id="tipBallots"></div></div>
 
   <div class="legend" id="yoyLegend"></div>
 
   <h3>Pace of the day</h3>
-  <p class="sub">In-person voters on the poll list at each pull through election day. Each line ends at that year's last list.</p>
+  <p class="sub" id="yoyPaceSub">In-person voters on the poll list at each pull through election day. Each line ends at that year's last list.</p>
   <div class="tipwrap"><div class="scrollx" id="yoyPace"></div><div class="tip" id="tipPace"></div></div>
 
   <h3>Turnout by neighborhood, each year</h3>
@@ -265,9 +266,10 @@ async function loadManifest(){
 // ---------------------------------------------------------------------------
 // Year-over-year comparison (reads only years.json summaries)
 // ---------------------------------------------------------------------------
-// Fixed year colors: validated 6-slot categorical palette (dataviz skill),
-// assigned newest-first so the current year is always slot 1 (blue).
-const YEAR_PALETTE=["#2a78d6","#eb6834","#1baf7a","#eda100","#e87ba4","#008300"];
+// Fixed year colors: the first seven slots of the validated categorical
+// palette (dataviz skill), assigned newest-first so the latest year is always
+// slot 1 (blue). An eighth year needs a decision, not a cycled hue.
+const YEAR_PALETTE=["#2a78d6","#eb6834","#1baf7a","#eda100","#e87ba4","#008300","#4a3aa7"];
 const YES_COLOR="#2a78d6",NO_COLOR="#e34948";
 function yearColor(years,y){
   const desc=[...years].sort((a,b)=>b-a);
@@ -333,11 +335,17 @@ function renderComparison(){
         const tip=`<b>${r.year}</b> · ${r.tot.toLocaleString()} voters of ${r.reg.toLocaleString()} registered · ${r.pct.toFixed(1)}%`;
         s+=`<circle cx="${x}" cy="${y}" r="4.5" fill="#2a78d6" stroke="#fff" stroke-width="2"/>`;
         s+=`<circle class="hit" data-tip="${esc(tip)}" cx="${x}" cy="${y}" r="12"/>`;
-        s+=`<text class="vlab" x="${x}" y="${y-12}" text-anchor="middle">${r.pct.toFixed(1)}%</text>`;
+        // a low point between two higher ones is labeled underneath, clear of the line
+        const pv=rows[i-1]&&rows[i-1].pct,nx=rows[i+1]&&rows[i+1].pct;
+        const below=pv!=null&&nx!=null&&r.pct<pv&&r.pct<=nx;
+        s+=`<text class="vlab" x="${x}" y="${below?y+20:y-12}" text-anchor="middle">${r.pct.toFixed(1)}%</text>`;
       }
       s+=`<text class="tick" x="${x}" y="${H-12}" text-anchor="middle" style="fill:var(--ink)">${r.year}</text>`;
     });
     s+=`<line class="axis" x1="${L}" x2="${W-R}" y1="${sy(0)}" y2="${sy(0)}"/></svg>`;
+    const mail=yrs.filter(y=>y.summary.mail_only).map(y=>y.year);
+    if(mail.length)document.getElementById("yoyTurnSub").textContent+=
+      " "+mail.join(", ")+" was held entirely by mail-in ballot.";
     const el=document.getElementById("yoyTurnout");el.innerHTML=s;
     wireTips(el.parentElement,document.getElementById("tipTurnout"));
   }
@@ -345,16 +353,20 @@ function renderComparison(){
   // ---- 1. ballots cast: stacked yes/no per year -------------------------
   {
     const W=760,H=300,L=52,R=16,T=30,B=34,pw=W-L-R,ph=H-T-B;
-    const maxV=Math.max(...yrs.map(y=>(y.certified||{}).total||0),1);
+    const byrs=yrs.filter(y=>{const c=y.certified||{};return c.yes!=null&&c.no!=null;});
+    const noTally=yrs.filter(y=>!byrs.includes(y)).map(y=>y.year);
+    if(noTally.length)document.getElementById("yoyBudgetSub").textContent+=
+      " "+noTally.join(", ")+" is not shown: its tally sheet is not on file.";
+    const maxV=Math.max(...byrs.map(y=>(y.certified||{}).total||0),1);
     const step=niceStep(maxV,4),top=Math.ceil(maxV/step)*step;
     const sy=v=>T+ph-(v/top)*ph;
-    const bw=Math.min(64,pw/yrs.length*0.55),slot=pw/yrs.length;
+    const bw=Math.min(64,pw/byrs.length*0.55),slot=pw/byrs.length;
     let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Certified ballots cast by year, yes and no">`;
     for(let v=0;v<=top;v+=step){
       s+=`<line class="grid" x1="${L}" x2="${W-R}" y1="${sy(v)}" y2="${sy(v)}"/>`;
       s+=`<text class="tick" x="${L-8}" y="${sy(v)+4}" text-anchor="end">${v.toLocaleString()}</text>`;
     }
-    yrs.forEach((y,i)=>{
+    byrs.forEach((y,i)=>{
       const c=y.certified||{},yes=c.yes||0,no=c.no||0,tot=c.total||(yes+no);
       const x=L+slot*i+(slot-bw)/2;
       const yTop=sy(yes),nTop=sy(yes+no);
@@ -378,7 +390,11 @@ function renderComparison(){
   {
     const W=760,H=340,L=52,R=54,T=16,B=34,pw=W-L-R,ph=H-T-B;
     const x0=7*60,x1=22*60;
-    const maxV=Math.max(...yrs.flatMap(y=>y.summary.cumulative.map(p=>p[1])),1);
+    const pyrs=yrs.filter(y=>y.summary.cumulative.length);
+    const noPace=yrs.filter(y=>!pyrs.includes(y)).map(y=>y.year);
+    if(noPace.length)document.getElementById("yoyPaceSub").textContent+=
+      " "+noPace.join(", ")+" was a mail-in vote and has no election-day pace.";
+    const maxV=Math.max(...pyrs.flatMap(y=>y.summary.cumulative.map(p=>p[1])),1);
     const step=niceStep(maxV,4),top=Math.ceil(maxV/step)*step;
     const sx=m=>L+(m-x0)/(x1-x0)*pw, sy=v=>T+ph-(v/top)*ph;
     let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Cumulative in-person voters through election day, by year">`;
@@ -392,11 +408,11 @@ function renderComparison(){
     s+=`<text class="tick" x="${sx(x1)}" y="${H-12}" text-anchor="middle">${tmins(x1)}</text>`;
     s+=`<line class="axis" x1="${L}" x2="${W-R}" y1="${sy(0)}" y2="${sy(0)}"/>`;
     // end labels, nudged apart so close finishes stay legible
-    const ends=yrs.map(y=>{const p=y.summary.cumulative;const last=p[p.length-1];
+    const ends=pyrs.map(y=>{const p=y.summary.cumulative;const last=p[p.length-1];
       return {y:y.year,px:sx(last[0]),py:sy(last[1])};}).sort((a,b)=>a.py-b.py);
     for(let i=1;i<ends.length;i++){if(ends[i].py-ends[i-1].py<14)ends[i].py=ends[i-1].py+14;}
     const endY=Object.fromEntries(ends.map(e=>[e.y,e.py]));
-    yrs.forEach(y=>{
+    pyrs.forEach(y=>{
       const col=yearColor(years,y.year),cur=y.year===manifest.current;
       const pts=[[x0,0],...y.summary.cumulative];
       const d=pts.map((p,i)=>(i?"L":"M")+sx(p[0]).toFixed(1)+" "+sy(p[1]).toFixed(1)).join(" ");
@@ -445,11 +461,12 @@ function renderComparison(){
     wireTips(el.parentElement,document.getElementById("tipAreas"));
 
     // ---- tables ----------------------------------------------------------
-    let t1=`<table><thead><tr><th>Year</th><th>Registered voters</th><th>Voters on final list</th><th>Turnout</th><th>Certified ballots</th><th>Budget yes</th><th>Budget no</th><th>Yes %</th></tr></thead><tbody>`;
+    let t1=`<table><thead><tr><th>Year</th><th>Registered voters (district list)</th><th>Poll-list estimate</th><th>Difference</th><th>Voters on final list</th><th>Turnout</th><th>Certified ballots</th><th>Budget yes</th><th>Budget no</th><th>Yes %</th></tr></thead><tbody>`;
     yrs.forEach(y=>{const c=y.certified||{};const yes=c.yes||0,no=c.no||0,reg=y.summary.registered,tot=y.summary.total;
+      const est=y.summary.registered_derived,diff=(reg!=null&&est!=null)?reg-est:null;
       const turn=(reg&&tot)?(tot/reg*100).toFixed(1)+"%":"–";
-      t1+=`<tr><td>${y.year}</td><td>${fmt(reg)}</td><td>${fmt(tot)}</td><td>${turn}</td><td>${fmt(c.total)}</td><td>${fmt(c.yes)}</td><td>${fmt(c.no)}</td><td>${yes+no?Math.round(yes/(yes+no)*100)+"%":"–"}</td></tr>`;});
-    t1+=`</tbody></table>`;
+      t1+=`<tr><td>${y.year}</td><td>${fmt(reg)}</td><td>${fmt(est)}</td><td>${diff==null?"–":(diff>0?"+":"")+diff.toLocaleString()}</td><td>${fmt(tot)}</td><td>${turn}</td><td>${fmt(c.total)}</td><td>${fmt(c.yes)}</td><td>${fmt(c.no)}</td><td>${yes+no?Math.round(yes/(yes+no)*100)+"%":"–"}</td></tr>`;});
+    t1+=`</tbody></table><p class="sub" style="margin-top:8px">Poll-list estimate = the "voted" plus "not yet voted" lists pulled at the same moment on election day. It runs low in years whose election-day lists left out absentee voters.</p>`;
     let t2=`<table><thead><tr><th>Neighborhood</th>${yrs.map(y=>`<th>${y.year}</th>`).join("")}</tr></thead><tbody>`;
     areas.forEach(a=>{t2+=`<tr><td>${esc(a)}</td>${yrs.map(y=>`<td>${fmt(y.summary.areas[a]||0)}</td>`).join("")}</tr>`;});
     t2+=`</tbody></table>`;
@@ -471,6 +488,8 @@ function renderBars(d){
   const chart=document.getElementById("chart"),xl=document.getElementById("xlabels");
   chart.innerHTML="";xl.innerHTML="";
   const max=Math.max(1,...d.buckets.map(b=>b.count));
+  const few=d.buckets.length<3;
+  chart.style.justifyContent=xl.style.justifyContent=few?"center":"";
   let anyEst=false;
   for(const b of d.buckets){
     const col=document.createElement("div");col.className="colb"+(b.estimated?" est":"");
@@ -479,6 +498,7 @@ function renderBars(d){
     bar.style.height=(b.count/max*80)+"%";
     col.appendChild(v);col.appendChild(bar);chart.appendChild(col);
     const lab=document.createElement("div");lab.textContent=shortLabel(b.label);
+    col.style.maxWidth=lab.style.maxWidth=few?"150px":"";
     if(b.estimated){lab.className="est";anyEst=true;}
     xl.appendChild(lab);
   }
@@ -557,7 +577,13 @@ function renderHeader(d,ent){
   const pullTimes=(d.pulls||[]).map(p=>p.time).join(", ");
   const status=document.getElementById("metaStatus");
   status.className="";
-  if(d.archived){
+  if(d.archived&&d.mail_only){
+    document.getElementById("pageSub").textContent=
+      "Turnout for the Hewlett-Woodmere budget vote"+dateTxt+" by neighborhood. This vote was "+
+      "held entirely by absentee (mail-in) ballot; counts come from the district's final voter list.";
+    status.textContent="Archived — final voter list";
+    status.classList.add("arch");
+  }else if(d.archived){
     const pt=(d.pulls||[]).filter(p=>!p.final).map(p=>p.time).join(", ");
     document.getElementById("pageSub").textContent=
       "Turnout for the Hewlett-Woodmere budget vote"+dateTxt+" — by time of day and by "+
@@ -603,7 +629,13 @@ function renderCards(d,ent){
     cl.textContent=(cert.yes!=null&&cert.no!=null)
       ?"Certified ballots — budget "+fmt(cert.yes)+" yes / "+fmt(cert.no)+" no"
       :"Certified ballots cast";
-  }else{c.textContent="–";cl.textContent="Certified ballots cast";}
+  }else{c.textContent="–";cl.textContent=d.archived?"Certified tally not on file":"Certified ballots cast";}
+  const tc=document.getElementById("cTurnCard");
+  if(d.registered&&d.total){
+    document.getElementById("cTurn").textContent=(d.total/d.registered*100).toFixed(1)+"%";
+    document.getElementById("cTurnL").textContent="Turnout — of "+fmt(d.registered)+" registered";
+    tc.hidden=false;
+  }else tc.hidden=true;
   return abs;
 }
 
@@ -620,11 +652,13 @@ async function refresh(){
     const abs=renderCards(d,ent);
     document.getElementById("barTitle").textContent="Turnout by Time of Day"+suffix(d);
     document.getElementById("mapTitle").textContent="Turnout by Neighborhood"+suffix(d);
-    document.getElementById("barLede").textContent=d.archived
+    document.getElementById("barLede").textContent=d.mail_only
+      ?"Every ballot in this election was an absentee (mail-in) ballot."
+      :d.archived
       ?"Each bar is the number of voters who first appeared on a poll list pulled at the end of that window."
       :"Each bar is the number of voters whose ballot was first recorded in that window.";
     document.getElementById("mapLede").textContent=
-      (abs>0?"In-person tally + absentee ballots. ":"In-person tally. ")+
+      (d.mail_only?"Absentee (mail-in) ballots. ":abs>0?"In-person tally + absentee ballots. ":"In-person tally. ")+
       (d.archived?"Counts cover the "+fmt(d.total)+" voters on the "+(d.final?"final voter list. ":"poll lists. "):"")+
       "Each neighborhood is shaded in its color; the school-district boundary is outlined.";
     renderBars(d);await loadAreaShapes();renderMap(d);
